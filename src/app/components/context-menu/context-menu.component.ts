@@ -116,8 +116,13 @@ export class ContextMenuComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // If user right-clicks inside an editable text field with an active text selection, allow native copy/paste
+    // If user right-clicks inside an editable text field with an active text selection, allow native copy/paste.
+    // Also allow native contextmenu on focused or coarse-pointer editable checklist rows so Android long-press Paste works.
     if (this.isEditableWithSelection(target)) {
+      return;
+    }
+    const editableChecklist = target.closest('.cbox-note[contenteditable="true"]');
+    if (editableChecklist && (document.activeElement === editableChecklist || window.matchMedia?.('(pointer: coarse)').matches)) {
       return;
     }
 

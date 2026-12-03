@@ -179,7 +179,9 @@ export class AuthService implements OnDestroy {
   authHeaders() {
     return this.usesBrowserSession
       ? new HttpHeaders(this.csrfToken ? { 'X-CSRF-Token': this.csrfToken } : {})
-      : new HttpHeaders({ Authorization: `Bearer ${this.token}` });
+      // No header at all before signing in: an empty 'Bearer ' would make a
+      // failed sign-in look like an expired session.
+      : new HttpHeaders(this.token ? { Authorization: `Bearer ${this.token}` } : {});
   }
 
   async initializeBrowserSession() {
@@ -805,6 +807,14 @@ export class AuthService implements OnDestroy {
     ));
   }
 
+  async adminSetUserRole(userId: number, role: 'admin' | 'user') {
+    return await firstValueFrom(this.http.patch<UserI>(
+      `${this.apiUrl}/users/${userId}/role`,
+      { role },
+      { headers: this.authHeaders() }
+    ));
+  }
+
   async getRegistrationSettings() {
     return await firstValueFrom(this.http.get<{ selfRegistrationEnabled: boolean, requireApproval: boolean, passwordLoginEnabled?: boolean }>(
       `${this.apiUrl}/settings/registration`
@@ -950,6 +960,9 @@ export class AuthService implements OnDestroy {
       document.body.classList.toggle(`theme-${meta.id}`, theme === meta.id);
     }
     document.documentElement.style.colorScheme = isLightFamily ? 'light' : 'dark';
+    const themeMeta = USER_THEMES.find(meta => meta.id === theme);
+    const barColor = theme === 'light' ? '#feefc3' : (themeMeta?.bg || '#202124');
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', barColor));
   }
 
   private getStoredSession() {
