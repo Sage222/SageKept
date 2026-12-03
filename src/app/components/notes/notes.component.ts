@@ -887,20 +887,14 @@ export class NotesComponent implements OnInit, OnDestroy, AfterViewChecked {
     return this.currentPage.binder ? this.Shared.getBinderChildren(this.currentPage.binder) : []
   }
 
-  get activeBinderDescendantKey(): string {
-    if (!this.currentPage.binder || !this.Shared.includeSubBinderNotes.value) return ''
-    const descendants = this.Shared.getBinderDescendantNames(this.currentPage.binder)
-    return descendants.length ? descendants.join('\0') : ''
-  }
-
   subBinderNoteCount(name: string): number {
-    const allowed = new Set<string>([name.toLowerCase(), ...this.Shared.getBinderDescendantNames(name).map(n => n.toLowerCase())])
+    const target = name.toLowerCase()
     let count = 0
     for (const note of this.Shared.note.all || []) {
       if (note.trashed || note.archived) continue
       const sharedName = note.sharedBinder && note.sharedBinder.ownerUserId === this.auth.currentUser?.id ? (note.sharedBinder.name || '').toLowerCase() : ''
       const personalName = (!note.sharedBinder || this.auth.currentUser?.inheritSharedBinders === false) ? (note.binder || '').toLowerCase() : ''
-      if ((sharedName && allowed.has(sharedName)) || (personalName && allowed.has(personalName))) count++
+      if (sharedName === target || personalName === target) count++
     }
     return count
   }
@@ -911,14 +905,8 @@ export class NotesComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
   }
 
-  toggleIncludeSubBinderNotes() {
-    this.Shared.setIncludeSubBinderNotes(!this.Shared.includeSubBinderNotes.value)
-    this.masonrySignatureToken++
-    this.scheduleBuildMasonry(true)
-  }
-
   private pageNotes() {
-    return this.notesTools.transform(this.Shared.note.all || [], this.currentPageName, this.Shared.searchQuery, this.Shared.searchScope.value, this.Shared.composerDraftSyncId, this.activeBinderDescendantKey)
+    return this.notesTools.transform(this.Shared.note.all || [], this.currentPageName, this.Shared.searchQuery, this.Shared.searchScope.value, this.Shared.composerDraftSyncId)
   }
 
   private maybeBackfillFilteredPage() {
@@ -990,7 +978,7 @@ export class NotesComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.smartCaptureLayoutQueued = false
         this.pendingSmartCaptureReloadSettle = false
         const sourceNotes = notes || this.Shared.note.all || []
-        const currentPageCount = this.notesTools.transform(sourceNotes, this.currentPageName, this.Shared.searchQuery, this.Shared.searchScope.value, undefined, this.activeBinderDescendantKey).length
+        const currentPageCount = this.notesTools.transform(sourceNotes, this.currentPageName, this.Shared.searchQuery, this.Shared.searchScope.value, undefined).length
         if (currentPageCount) {
           const firstPageTarget = Math.min(currentPageCount, this.noteRenderChunk * 2)
           this.visibleNoteLimit = Math.max(this.visibleNoteLimit, firstPageTarget, this.initialNoteRenderChunk)

@@ -28,7 +28,7 @@ export class NotesToolsPipe implements PipeTransform {
   private noteHaystackCache = new WeakMap<NoteI, { title: string; body: string; searchText: string; cbCount: number; labelKey: string; binder: string; attachmentKey: string; haystack: string }>()
   private static normalizeEl: HTMLDivElement | null = null
 
-  transform(object: NoteI[], type: string, searchQuery = '', searchScope: 'all' | 'current' = 'all', hiddenSyncId?: string, descendantBindersKey = ''): NoteI[] {
+  transform(object: NoteI[], type: string, searchQuery = '', searchScope: 'all' | 'current' = 'all', hiddenSyncId?: string): NoteI[] {
     if (hiddenSyncId) object = object.filter(note => note.syncId !== hiddenSyncId)
     let notes: NoteI[]
     const isSearching = !!searchQuery.trim()
@@ -78,19 +78,13 @@ export class NotesToolsPipe implements PipeTransform {
       notes = isSearching && searchScope === 'all' ? activeNotes : activeNotes.filter(note => note.sharedBinder?.id === id)
     }
     else if (type.startsWith('binder:')) {
-      const binder = type.slice('binder:'.length)
-      const allowedBinders = new Set<string>([binder.toLowerCase()])
-      if (descendantBindersKey) {
-        for (const child of descendantBindersKey.split('\0')) {
-          if (child) allowedBinders.add(child.toLowerCase())
-        }
-      }
+      const targetBinder = type.slice('binder:'.length).toLowerCase()
       notes = isSearching && searchScope === 'all'
         ? activeNotes
         : activeNotes.filter(note => {
             const sharedName = note.sharedBinder && note.sharedBinder.ownerUserId === this.auth.currentUser?.id ? (note.sharedBinder.name || '').toLowerCase() : ''
             const personalName = (!note.sharedBinder || this.auth.currentUser?.inheritSharedBinders === false) ? (note.binder || '').toLowerCase() : ''
-            return (sharedName !== '' && allowedBinders.has(sharedName)) || (personalName !== '' && allowedBinders.has(personalName))
+            return sharedName === targetBinder || personalName === targetBinder
           })
     }
     else {

@@ -1321,12 +1321,33 @@
 }
 
 .binder-hierarchy-bar {
+  border-radius: 12px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin: 18px auto -24px;
+  margin: 16px auto 12px;
   max-width: min(1040px, calc(100% - 24px));
-  padding: 0 4px;
+  padding: 10px 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.binder-hierarchy-bar + .main-container {
+  margin-top: 12px;
+}
+
+@media (max-width: 599px) {
+  .binder-hierarchy-bar {
+    margin: 10px auto 12px;
+    max-width: 100%;
+    padding: 10px 12px;
+  }
+
+  .binder-hierarchy-bar + .main-container,
+  .binder-hierarchy-bar + .main-container:not(.native-phone-layout) {
+    margin-top: 12px;
+  }
 }
 
 .binder-hierarchy-top {
